@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Daily Verse | John Ramos</title>
+<meta name="claude:search" content="A random Bible verse page styled like a magazine cover. Each click prints a new verse with its reference, and the text can be copied.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+:root { color-scheme: light; --bg:#f1f0ec; --fg:#171717; --accent:#1557d6; }
+* { box-sizing:border-box; }
+body { margin:0; min-height:100vh; min-height:100svh; display:flex; flex-direction:column; background:var(--bg); color:var(--fg); font-family:"IBM Plex Mono",monospace; transition:background .3s,color .3s; }
+header, footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; padding:16px 24px; border-bottom:4px solid; text-transform:uppercase; }
+footer { border:0; border-top:4px solid; }
+main { flex:1; display:flex; flex-direction:column; justify-content:center; padding:32px 24px; }
+#mark { font:800 160px/.6 "Bricolage Grotesque",sans-serif; color:var(--accent); }
+blockquote { margin:0; font:800 clamp(34px,6.5vw,88px)/1.02 "Bricolage Grotesque",sans-serif; letter-spacing:-.03em; text-transform:uppercase; animation:in .4s ease-out; }
+main.alt { text-align:right; }
+@keyframes in { from { opacity:0; transform:translateY(24px); } }
+button { min-height:52px; padding:0 24px; font:600 16px "IBM Plex Mono",monospace; text-transform:uppercase; cursor:pointer; background:var(--bg); color:var(--fg); border:3px solid; box-shadow:5px 5px 0 var(--fg); }
+button:active { transform:translate(5px,5px); box-shadow:none; }
+@media (prefers-reduced-motion:reduce) { blockquote { animation:none; } }
+#ref { font-size:18px; font-weight:600; }
+</style></head>
+<body>
+<header><span>The Daily Verse</span><span id="issue">No. 01</span></header>
+<main><div id="mark" aria-hidden="true">“</div><blockquote id="quote" aria-live="polite"></blockquote><p id="ref"></p></main>
+<footer><button id="next">New verse</button><button id="copy">Copy</button></footer>
+<script>
+const quotes = ["I can do all things through Christ, who strengthens me.", "Trust in the LORD with all your heart, and don’t lean on your own understanding.", "Casting all your worries on him, because he cares for you.", "Come to me, all you who labour and are heavily burdened, and I will give you rest.", "Be still, and know that I am God.", "Your word is a lamp to my feet, and a light for my path.", "Let all that you do be done in love.", "Let’s not be weary in doing good, for we will reap in due season if we don’t give up."];
+const refs = ["Philippians 4:13", "Proverbs 3:5", "1 Peter 5:7", "Matthew 11:28", "Psalm 46:10", "Psalm 119:105", "1 Corinthians 16:14", "Galatians 6:9"];
+// [background, text] pairs taken from the mockup
+// King James Version additions: [reference, text]
+const kjv = [["Jeremiah 29:11", "For I know the thoughts that I think toward you, saith the LORD, thoughts of peace, and not of evil, to give you an expected end."], ["Isaiah 41:10", "Fear thou not; for I am with thee: be not dismayed; for I am thy God: I will strengthen thee; yea, I will help thee; yea, I will uphold thee with the right hand of my righteousness."], ["Romans 15:13", "Now the God of hope fill you with all joy and peace in believing, that ye may abound in hope, through the power of the Holy Ghost."], ["Joshua 1:9", "Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest."], ["Psalm 31:24", "Be of good courage, and he shall strengthen your heart, all ye that hope in the LORD."], ["John 14:27", "Peace I leave with you, my peace I give unto you: not as the world giveth, give I unto you. Let not your heart be troubled, neither let it be afraid."], ["1 Peter 5:10", "But the God of all grace, who hath called us unto his eternal glory by Christ Jesus, after that ye have suffered a while, make you perfect, stablish, strengthen, settle you."], ["Psalm 34:18", "The LORD is nigh unto them that are of a broken heart; and saveth such as be of a contrite spirit."], ["Isaiah 26:3", "Thou wilt keep him in perfect peace, whose mind is stayed on thee: because he trusteth in thee."], ["Psalm 23:4", "Yea, though I walk through the valley of the shadow of death, I will fear no evil: for thou art with me; thy rod and thy staff they comfort me."], ["Hebrews 11:1", "Now faith is the substance of things hoped for, the evidence of things not seen."], ["2 Corinthians 5:7", "(For we walk by faith, not by sight:)"], ["Romans 8:28", "And we know that all things work together for good to them that love God, to them who are the called according to his purpose."], ["Psalm 37:5", "Commit thy way unto the LORD; trust also in him; and he shall bring it to pass."], ["Mark 11:24", "Therefore I say unto you, What things soever ye desire, when ye pray, believe that ye receive them, and ye shall have them."], ["1 John 4:19", "We love him, because he first loved us."], ["John 15:12", "This is my commandment, That ye love one another, as I have loved you."], ["Ephesians 4:32", "And be ye kind one to another, tenderhearted, forgiving one another, even as God for Christ's sake hath forgiven you."], ["Colossians 3:14", "And above all these things put on charity, which is the bond of perfectness."], ["Proverbs 17:17", "A friend loveth at all times, and a brother is born for adversity."], ["Isaiah 40:31", "But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint."], ["2 Corinthians 12:9", "And he said unto me, My grace is sufficient for thee: for my strength is made perfect in weakness. Most gladly therefore will I rather glory in my infirmities, that the power of Christ may rest upon me."], ["Deuteronomy 31:8", "And the LORD, he it is that doth go before thee; he will be with thee, he will not fail thee, neither forsake thee: fear not, neither be dismayed."], ["Exodus 14:14", "The LORD shall fight for you, and ye shall hold your peace."], ["Psalm 28:7", "The LORD is my strength and my shield; my heart trusted in him, and I am helped: therefore my heart greatly rejoiceth; and with my song will I praise him."], ["1 Thessalonians 5:16–18", "Rejoice evermore. Pray without ceasing. In every thing give thanks: for this is the will of God in Christ Jesus concerning you."], ["Psalm 118:24", "This is the day which the LORD hath made; we will rejoice and be glad in it."], ["Psalm 107:1", "O give thanks unto the LORD, for he is good: for his mercy endureth for ever."], ["Philippians 4:4", "Rejoice in the Lord alway: and again I say, Rejoice."], ["James 1:17", "Every good gift and every perfect gift is from above, and cometh down from the Father of lights, with whom is no variableness, neither shadow of turning."], ["Proverbs 16:9", "A man's heart deviseth his way: but the LORD directeth his steps."], ["James 1:5", "If any of you lack wisdom, let him ask of God, that giveth to all men liberally, and upbraideth not; and it shall be given him."], ["Proverbs 4:7", "Wisdom is the principal thing; therefore get wisdom: and with all thy getting get understanding."], ["Psalm 32:8", "I will instruct thee and teach thee in the way which thou shalt go: I will guide thee with mine eye."], ["Proverbs 2:6", "For the LORD giveth wisdom: out of his mouth cometh knowledge and understanding."], ["1 John 1:9", "If we confess our sins, he is faithful and just to forgive us our sins, and to cleanse us from all unrighteousness."], ["2 Corinthians 5:17", "Therefore if any man be in Christ, he is a new creature: old things are passed away; behold, all things are become new."], ["Lamentations 3:22–23", "It is of the LORD'S mercies that we are not consumed, because his compassions fail not. They are new every morning: great is thy faithfulness."], ["Romans 8:1", "There is therefore now no condemnation to them which are in Christ Jesus, who walk not after the flesh, but after the Spirit."], ["Isaiah 43:19", "Behold, I will do a new thing; now it shall spring forth; shall ye not know it? I will even make a way in the wilderness, and rivers in the desert."]];
+const webCount = quotes.length;
+kjv.forEach(([r, q]) => { refs.push(r); quotes.push(q); });
+const themes = [["#005bb8","#f4f04a"],["#e8bbb0","#1e1a6e"],["#3a1f5e","#2fe0dc"],["#00708c","#ffd84a"],["#7b3fe4","#8ffff0"],["#c9393d","#ffffff"],["#47823a","#ffffff"],["#002b55","#e6e04a"],["#000000","#ff3b14"]];
+let theme = -1;
+function recolor() {
+  // skip the current pair, so the color always changes
+  theme = theme < 0 ? Math.floor(Math.random() * themes.length) : (theme + 1 + Math.floor(Math.random() * (themes.length - 1))) % themes.length;
+  const [bg, fg] = themes[theme];
+  [["--bg", bg], ["--fg", fg], ["--accent", fg]].forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+}
+let count = 0, i;
+const $ = id => document.getElementById(id);
+function show() {
+  count++;
+  $("quote").replaceWith(Object.assign($("quote").cloneNode(), { textContent: quotes[i] }));
+  $("ref").textContent = refs[i] + (i < webCount ? " · WEB British Edition" : " · KJV");
+  $("issue").textContent = "No. " + String(count).padStart(2, "0");
+  // smaller type for long verses so they fit the screen
+  $("quote").style.fontSize = quotes[i].length > 110 ? "clamp(24px,4.2vw,56px)" : "";
+  recolor();
+  document.querySelector("main").classList.toggle("alt", count % 2 === 0);
+  $("copy").textContent = "Copy";
+}
+$("next").onclick = () => { i = (i + 1 + Math.floor(Math.random() * (quotes.length - 1))) % quotes.length; show(); };
+$("copy").onclick = () => navigator.clipboard.writeText(quotes[i] + " — " + refs[i]).then(() => $("copy").textContent = "Copied!").catch(() => $("copy").textContent = "Select text to copy");
+i = Math.floor(Math.random() * quotes.length);
+show();
+</script></body></html>
